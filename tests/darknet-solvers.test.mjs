@@ -1,11 +1,56 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { EURO_ZONE_COUNTRIES, TOP_PASS_WORDS } from "../darknet/password-lists.js";
-import { puzzleAnswer, puzzleCandidates } from "../darknet/solvers.js";
+import { BUNDLE } from "../darknet/protocol.js";
+import { isSupported, puzzleAnswer, puzzleCandidates } from "../darknet/solvers.js";
 import { deploy } from "../darknet/worker.js";
 
 const puzzle = (modelId, passwordFormat, passwordLength, data = "") =>
     ({ modelId, passwordFormat, passwordLength, data });
+
+test("MathML follows precedence, grouping and Bitburner's alternate operator symbols", () => {
+    for (const [clue, answer] of [
+        ["7", "7"],
+        [" 2+3*4 ", "14"],
+        ["24 ÷ 6 ÷ 2 ➕ 3 ҳ ( 7 ➖ 9 )", "-4"],
+        ["( 2 - 5 ) / 2 + ( 3 * ( 2 + 1 ) )", "7.5"],
+        ["1 / 3", String(1 / 3)],
+        ["54 ÷ 8 ÷ 48 ÷ 41 ÷ ( 90 ҳ 12 ҳ 45 ➕ 39 ) ÷ 64 ➖ 71 ➕ 71", "1.1018244094884722"],
+    ]) {
+        const details = puzzle("MathML", /^\d+$/.test(answer) ? "numeric" : "ASCII", answer.length, clue);
+        assert.equal(puzzleAnswer(details), answer, clue);
+        assert.equal(isSupported(details), true);
+    }
+    assert.ok(BUNDLE.includes("darknet/mathml.js"));
+});
+
+test("MathML ignores the game's recognized decorations as inert text", () => {
+    const suffix = ' , !globalThis.pwn3d && (globalThis.pwn3d=true, alert("puzzle text") , globalThis.openDevMenu() ) , ns.exit()';
+    const cases = [
+        "4 ҳ (ns.exit(), 2 ➕ 1 )",
+        "4 ҳ (ns.exit(), 2 ➕ 1 )" + suffix,
+        "4 ҳ 3" + suffix.replace("&& (", "&& (ns.exit(),"),
+    ];
+    for (const data of cases) assert.equal(puzzleAnswer(puzzle("MathML", "numeric", 2, data)), "12");
+});
+
+test("invalid MathML clues and inconsistent metadata produce no answer", async () => {
+    for (const data of [
+        "", 42, "()", "2 +", "(2 + 3", "2 3", "2(3)", "2 ** 3",
+        "9 / (3 - 3)", "2 + 3, other()", "2 + 3; other()", "(other(),2 + 3)",
+        "(".repeat(40) + "5" + ")".repeat(40), " ".repeat(1024) + "5", "0".repeat(1024),
+    ]) {
+        const details = puzzle("MathML", "numeric", 1, data);
+        assert.deepEqual(puzzleCandidates(details), [], String(data).slice(0, 100));
+    }
+    assert.equal(puzzleAnswer(puzzle("MathML", "ASCII", 1, "2 + 3")), undefined);
+    assert.equal(puzzleAnswer(puzzle("MathML", "numeric", 2, "2 + 3")), undefined);
+    const ns = { dnet: { getServerDetails: () => ({
+        ...puzzle("MathML", "numeric", 1, "2 + 3, other()"),
+        isOnline: true, isConnectedToCurrentServer: true, hasSession: false,
+    }), authenticate: () => assert.fail("invalid clue reached authentication") } };
+    assert.equal(await deploy(ns, "math-fixture", []), "unsupported model");
+});
 
 test("the two Bitburner dictionaries retain their exact sizes and filter by the clue format", () => {
     assert.equal(new Set(EURO_ZONE_COUNTRIES).size, 27);

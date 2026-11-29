@@ -1,5 +1,6 @@
 import { isDeepGreenPuzzle } from "./deepgreen.js";
 import { isFactoriPuzzle } from "./factori.js";
+import { solveMathML } from "./mathml.js";
 import { isOpenWebAccessPointPuzzle } from "./openweb.js";
 
 import { EURO_ZONE_COUNTRIES, TOP_PASS_WORDS } from "./password-lists.js";
@@ -125,8 +126,11 @@ function singlePuzzleAnswer(details) {
             return matchesPassword(details, answer) ? answer : undefined;
         }
         case "PrimeTime 2":
+        case "MathML":
         case "OrdoXenos": {
-            const answer = details.modelId === "PrimeTime 2" ? solvePrimeTime(details.data) : decodeOrdoXenos(details.data);
+            const solver = details.modelId === "PrimeTime 2" ? solvePrimeTime
+                : details.modelId === "MathML" ? solveMathML : decodeOrdoXenos;
+            const answer = solver(details.data);
             return answer !== undefined && matchesPassword(details, answer) ? answer : undefined;
         }
         case "CloudBlare(tm)":
