@@ -167,7 +167,7 @@ function reconcileJobs(ns, workers, jobs, retryAt, routing, stock, now) {
 }
 
 function consumeReports(ns, port, reportPort, offlineEpoch, workers, jobs, retryAt, collected, routing, lab, idle, stock, now) {
-    while (!port.empty()) {
+    while (!port.isEmpty()) {
         const report = port.read();
         if (!report || typeof report.host !== "string") continue;
         if (report.type === "collection") {
@@ -248,7 +248,7 @@ function consumeReports(ns, port, reportPort, offlineEpoch, workers, jobs, retry
 
 function publish(ns, port, jobPort, offlineEpoch, jobs, idlePolicy) {
     port.clear();
-    ns.tryWritePort(jobPort, { offlineEpoch, at: Date.now(), jobs: [...jobs.values()], ...idlePolicy });
+    ns.port.tryWrite(jobPort, { offlineEpoch, at: Date.now(), jobs: [...jobs.values()], ...idlePolicy });
 }
 
 /** @param {NS} ns */
@@ -281,8 +281,8 @@ export async function main(ns) {
         return;
     }
 
-    const reports = ns.getPortHandle(reportPort);
-    const assignments = ns.getPortHandle(jobPort);
+    const reports = ns.port.getHandle(reportPort);
+    const assignments = ns.port.getHandle(jobPort);
     let offlineEpoch = Date.now();
     let rootPid = 0;
     let outdatedRootPid = 0;

@@ -129,7 +129,7 @@ async function maintainRewards(ns, host, reportPort, offlineEpoch, pending) {
 export async function main(ns) {
     const host = ns.getHostname();
     const [reportPort, jobPort, offlineEpoch] = ns.args;
-    const jobs = ns.getPortHandle(jobPort);
+    const jobs = ns.port.getHandle(jobPort);
     let lastJob = "";
     let result;
     let rewards;

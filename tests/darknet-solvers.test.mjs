@@ -3,10 +3,27 @@ import assert from "node:assert/strict";
 import { EURO_ZONE_COUNTRIES, TOP_PASS_WORDS } from "../darknet/password-lists.js";
 import { BUNDLE } from "../darknet/protocol.js";
 import { isSupported, puzzleAnswer, puzzleCandidates } from "../darknet/solvers.js";
-import { deploy } from "../darknet/worker.js";
+import { deploy, observeNeighbors } from "../darknet/worker.js";
 
 const puzzle = (modelId, passwordFormat, passwordLength, data = "") =>
     ({ modelId, passwordFormat, passwordLength, data });
+
+test("Labyrinth detection is independent of the reported depth", () => {
+    const host = "th3_l4byr1nth";
+    for (const depth of [-1, 8]) {
+        const [neighbor] = observeNeighbors({
+            hasRootAccess: () => false,
+            dnet: {
+                probe: () => [host],
+                getServerDetails: () => ({
+                    modelId: "(The Labyrinth)", isConnectedToCurrentServer: true, isOnline: true, depth,
+                }),
+            },
+        });
+        assert.equal(neighbor.lab, true);
+        assert.equal(neighbor.depth, depth);
+    }
+});
 
 test("MathML follows precedence, grouping and Bitburner's alternate operator symbols", () => {
     for (const [clue, answer] of [

@@ -1,4 +1,4 @@
-export const WORKER_VERSION = 23;
+export const WORKER_VERSION = 24;
 export const HOME = "home";
 export const WORKER = "darknet/worker.js";
 export const COLLECTOR = "darknet/collect.js";
@@ -14,7 +14,7 @@ export const JOB_TTL = 120_000;
 export const RETRY_DELAY = 30_000;
 
 export function sendReport(ns, port, report) {
-    return ns.tryWritePort(port, {
+    return ns.port.tryWrite(port, {
         ...report,
         host: ns.getHostname(),
         pid: ns.pid,

@@ -31,7 +31,7 @@ export async function main(ns) {
         ns.tprint("darknet/lab.js needs an assigned Labyrinth job. Start darknet-manager.js on home or let Daemon start it.");
         return;
     }
-    const assignments = ns.getPortHandle(jobPort);
+    const assignments = ns.port.getHandle(jobPort);
     const visited = new Set();
     const blocked = new Set();
     const trail = [];

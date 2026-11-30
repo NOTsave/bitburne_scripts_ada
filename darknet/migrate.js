@@ -6,7 +6,7 @@ export async function main(ns) {
     const host = ns.getHostname();
     let status = "migration charge sent";
     try {
-        const jobs = ns.getPortHandle(jobPort);
+        const jobs = ns.port.getHandle(jobPort);
         const initialDepth = ns.dnet.getServerDetails(target).depth;
         for (let batchStep = 0; batchStep < 8; batchStep++) {
             const plan = jobs.peek();

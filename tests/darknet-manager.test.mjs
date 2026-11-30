@@ -29,15 +29,17 @@ function managerFixture({ existing, saved, neighbors = [], options = {}, onSleep
         getScriptName: () => "darknet-manager.js",
         ps: () => existing ? [existing] : [],
         read: () => saved ? JSON.stringify(saved) : "",
-        getPortHandle(port) {
-            if (port === reportPort) return { empty: () => !inbox.length, read: () => inbox.shift() };
-            assert.equal(port, reportPort + 1);
-            return { clear() {} };
-        },
-        tryWritePort(port, assignment) {
-            assert.equal(port, reportPort + 1);
-            assignments.push(assignment);
-            return true;
+        port: {
+            getHandle(port) {
+                if (port === reportPort) return { isEmpty: () => !inbox.length, read: () => inbox.shift() };
+                assert.equal(port, reportPort + 1);
+                return { clear() {} };
+            },
+            tryWrite(port, assignment) {
+                assert.equal(port, reportPort + 1);
+                assignments.push(assignment);
+                return true;
+            },
         },
         run(script, launchOptions, ...args) {
             launches.push({ script, launchOptions, args });
@@ -182,11 +184,11 @@ test("the one-shot stock worker retries a full report port without repeating the
             actions++;
             return { success: true, message: "Success" };
         } },
-        tryWritePort(port, report) {
+        port: { tryWrite(port, report) {
             assert.equal(port, 10150);
             reports.push(report);
             return reports.length === 2;
-        },
+        } },
         sleep: async () => {},
     });
 
@@ -315,7 +317,7 @@ test("an acknowledged stasis handoff can outlive its original worker", async t =
                     pid: 80, args: [10150, 10151, plan.offlineEpoch, WORKER_VERSION, handoff.id, 53],
                     getHostname: () => "anchor",
                     dnet: { getStasisLinkedServers: () => [], async setStasisLink() { return { success: true }; } },
-                    tryWritePort(port, report) { inbox.push(report); return true; },
+                    port: { tryWrite(port, report) { inbox.push(report); return true; } },
                     spawn(script) { assert.equal(script, WORKER); },
                 });
             } else throw STOP;
